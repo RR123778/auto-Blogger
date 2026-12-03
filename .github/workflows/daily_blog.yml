@@ -3,9 +3,15 @@ name: Daily Auto Blog Publisher
 on:
   push:
     branches: [ "main" ]
+    paths-ignore:
+      - "counter.json"
   schedule:
+    # 03:30 UTC = 09:00 AM IST
     - cron: '30 3 * * *'
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build-and-run:
@@ -13,10 +19,10 @@ jobs:
 
     steps:
       - name: Check out repository
-        uses: actions/checkout@v3
+        uses: actions/checkout@v4
 
       - name: Set up Python
-        uses: actions/setup-python@v4
+        uses: actions/setup-python@v5
         with:
           python-version: '3.10'
 
@@ -35,3 +41,16 @@ jobs:
           TMB_KEY: ${{ secrets.TMB_KEY }}
           BLOG_LANG: "HINDI"
         run: python main.py
+
+      - name: Commit updated counter.json
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add counter.json
+          if ! git diff --staged --quiet; then
+            git pull --rebase
+            git commit -m "chore: update post serial counter"
+            git push
+          else
+            echo "No changes to counter.json"
+          fi
