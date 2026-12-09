@@ -6,6 +6,7 @@ on:
     branches: [ "main" ]
     paths-ignore:
       - "counter.json"
+      - "history.json"
   schedule:
     # 03:30 UTC = 09:00 AM IST
     - cron: '30 3 * * *'
@@ -38,20 +39,18 @@ jobs:
           GMAIL_USER: ${{ secrets.GMAIL_USER }}
           GMAIL_PASS: ${{ secrets.GMAIL_PASS }}
           BLOGGER_EMAIL: ${{ secrets.BLOGGER_EMAIL }}
-          WA_PHONE: ${{ secrets.WA_PHONE }}
-          TMB_KEY: ${{ secrets.TMB_KEY }}
           BLOG_LANG: "HINDI"
         run: python main.py
 
-      - name: Commit updated counter.json
+      - name: Commit updated counter.json and history.json
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add counter.json
+          git add counter.json history.json
           if ! git diff --staged --quiet; then
-            git commit -m "chore: update post serial counter"
+            git commit -m "chore: update post serial counter and topic history"
             git pull --rebase
             git push
           else
-            echo "No changes to counter.json"
+            echo "No changes to counter.json or history.json"
           fi
