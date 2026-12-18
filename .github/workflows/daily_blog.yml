@@ -1,56 +1,44 @@
-
-name: Daily Auto Blog Publisher
+name: Auto SEO Blogger (Email Publish)
 
 on:
-  push:
-    branches: [ "main" ]
-    paths-ignore:
-      - "counter.json"
-      - "history.json"
   schedule:
     # 03:30 UTC = 09:00 AM IST
-    - cron: '30 3 * * *'
+    - cron: "30 3 * * *"
   workflow_dispatch:
 
 permissions:
   contents: write
 
 jobs:
-  build-and-run:
+  publish:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Check out repository
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up Python
+      - name: Setup Python
         uses: actions/setup-python@v5
         with:
-          python-version: '3.10'
+          python-version: "3.11"
 
       - name: Install dependencies
-        run: |
-          python -m pip install --upgrade pip
-          pip install -r requirements.txt
+        run: python -m pip install --upgrade pip && pip install requests
 
-      - name: Run Auto Blogger Script
+      - name: Run main.py and publish via email
         env:
           GEMINI_KEY: ${{ secrets.GEMINI_KEY }}
           GMAIL_USER: ${{ secrets.GMAIL_USER }}
           GMAIL_PASS: ${{ secrets.GMAIL_PASS }}
           BLOGGER_EMAIL: ${{ secrets.BLOGGER_EMAIL }}
-          BLOG_LANG: "HINDI"
+          BLOGGER_BLOG_URL: ${{ vars.BLOGGER_BLOG_URL }}
+          DRAFT_MODE: "false"
+          ADVANCE_ON_DRAFT: "false"
         run: python main.py
 
-      - name: Commit updated counter.json and history.json
+      - name: Commit updated state & preview
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add counter.json history.json
-          if ! git diff --staged --quiet; then
-            git commit -m "chore: update post serial counter and topic history"
-            git pull --rebase
-            git push
-          else
-            echo "No changes to counter.json or history.json"
-          fi
+          git add counter.json history.json post_ready.html
+          git diff --cached --quiet || git commit -m "chore: auto-publish blog post"
+          git push
