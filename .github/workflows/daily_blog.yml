@@ -39,6 +39,11 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add counter.json history.json post_ready.html
-          git diff --cached --quiet || git commit -m "chore: auto-publish blog post"
-          git push
+          git add counter.json history.json post_ready.html 2>/dev/null || true
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: auto-publish blog post"
+            git pull --rebase --autostash origin HEAD || true
+            git push
+          else
+            echo "No state changes to commit."
+          fi
